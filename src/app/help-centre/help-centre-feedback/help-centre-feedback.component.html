@@ -45,6 +45,7 @@
         name="guides"
         multiselect="true"
         placeholder="Select guides"
+        width="100%"
         [value]="selectedGuidesValue()"
         (_change)="onGuidesChange($event)">
         @for (title of guideTitles; track title) {

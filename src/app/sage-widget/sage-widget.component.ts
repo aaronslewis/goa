@@ -27,6 +27,7 @@ import {
   AnswerFeedback,
   FeedbackRating,
   FEEDBACK_PROMPT,
+  FEEDBACK_UP_PROMPT,
   FEEDBACK_THANKS,
   FEEDBACK_COMMENT_MAX,
 } from './sage-messages';
@@ -437,29 +438,23 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
     return this.feedback()[id];
   }
 
-  /** A rating can be changed. Thumbs up gets a thank-you; thumbs down adds
-   *  Sage's offer to collect more detail, and switching to thumbs up withdraws
-   *  that offer unless detail was already sent. */
+  /** A rating can be changed. Each thumb gets its own follow-up from Sage,
+   *  both with a Give feedback link to the same modal. Switching thumbs swaps
+   *  the follow-up, unless detail was already sent. */
   rate(id: number, rating: FeedbackRating): void {
     const current = this.feedbackFor(id);
     if (current?.rating === rating) return;
     this.setFeedback(id, { rating, comment: current?.comment ?? '' });
+    if (current?.comment) return;
 
-    const hasPrompt = this.messages().some(m => m.feedbackPromptFor === id);
-    if (rating === 'down' && !hasPrompt) {
-      this.messages.update(list => [
-        ...list,
-        { id: this.nextId++, role: 'bot', kind: 'text', content: FEEDBACK_PROMPT, feedbackPromptFor: id },
-      ]);
-      this.scrollToBottom();
-    } else if (rating === 'up') {
-      if (hasPrompt && !current?.comment) {
-        this.messages.update(list => list.filter(m => m.feedbackPromptFor !== id));
-      }
-      if (!this.messages().some(m => m.feedbackThanksFor === id)) {
-        this.postThanks(id);
-      }
-    }
+    const content = rating === 'up' ? FEEDBACK_UP_PROMPT : FEEDBACK_PROMPT;
+    // Re-post at the bottom rather than edit in place, since the old follow-up
+    // may have scrolled out of view.
+    this.messages.update(list => [
+      ...list.filter(m => m.feedbackPromptFor !== id),
+      { id: this.nextId++, role: 'bot', kind: 'text', content, feedbackPromptFor: id },
+    ]);
+    this.scrollToBottom();
   }
 
   private postThanks(id: number): void {

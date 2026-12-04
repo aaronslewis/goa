@@ -773,3 +773,11 @@
   outline: var(--goa-border-width-l) solid var(--goa-color-interactive-focus);
   outline-offset: 3px;
 }
+
+/* The modal's content area falls back to --goa-space-l side padding because
+   the DS 1.0 tokens don't define this variable, and that stacks on the pane's
+   own padding, indenting the field past the heading. */
+.feedback-modal {
+  --goa-modal-scrollable-padding-desktop: 0;
+  --goa-modal-scrollable-padding-mobile: 0;
+}
