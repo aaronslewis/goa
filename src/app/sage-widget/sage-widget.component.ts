@@ -27,6 +27,7 @@ import {
   AnswerFeedback,
   FeedbackRating,
   FEEDBACK_PROMPT,
+  FEEDBACK_UP_PROMPT,
   FEEDBACK_THANKS,
   FEEDBACK_COMMENT_MAX,
 } from './sage-messages';
@@ -54,6 +55,7 @@ type PeekState = 'hidden' | 'visible' | 'leaving';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './sage-widget.component.html',
   styleUrl: './sage-widget.component.scss',
+  host: { '[style.--sage-footer-clearance.px]': 'footerClearance()' },
 })
 export class SageWidgetComponent implements OnInit, OnDestroy {
   readonly owlSvg: SafeHtml;
@@ -104,6 +106,9 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
   readonly isPeekRendered = computed(() => this.peekState() !== 'hidden');
   readonly isPeekLeaving = computed(() => this.peekState() === 'leaving');
   readonly owlPulse = signal(false);
+  /** How much of the page footer is on screen. The widget is fixed to the
+   *  viewport corner, so without this lift the owl sits on the footer. */
+  readonly footerClearance = signal(0);
   readonly messages = signal<SageMessage[]>([]);
   readonly hasPlayedIntro = signal(false);
   readonly draft = signal('');
@@ -171,6 +176,18 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
     this.scheduleIdle();
   };
 
+  private footerFrame: number | null = null;
+
+  private readonly onViewportChange = (): void => {
+    if (this.footerFrame !== null) return;
+    this.footerFrame = requestAnimationFrame(() => {
+      this.footerFrame = null;
+      const footer = document.querySelector('goa-app-footer');
+      const top = footer?.getBoundingClientRect().top ?? Infinity;
+      this.footerClearance.set(Math.max(0, Math.round(window.innerHeight - top)));
+    });
+  };
+
   private beginHidePeek(): void {
     // Don't restart the cycle if a fade is already in flight.
     if (this.peekHideTimer !== null || this.peekRemoveTimer !== null) return;
@@ -234,6 +251,9 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
       document.addEventListener(ev, this.onActivity, { passive: true, capture: true });
     }
     this.scheduleIdle();
+    window.addEventListener('scroll', this.onViewportChange, { passive: true });
+    window.addEventListener('resize', this.onViewportChange, { passive: true });
+    this.onViewportChange();
 
     // One-time attention pulse on the owl ~3s after the page loads.
     this.owlPulseStartTimer = setTimeout(() => {
@@ -262,6 +282,9 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
       this.owlPulseEndTimer = null;
     }
     if (typeof document !== 'undefined') {
+      window.removeEventListener('scroll', this.onViewportChange);
+      window.removeEventListener('resize', this.onViewportChange);
+      if (this.footerFrame !== null) cancelAnimationFrame(this.footerFrame);
       for (const ev of this.ACTIVITY_EVENTS) {
         document.removeEventListener(ev, this.onActivity, { capture: true } as EventListenerOptions);
       }
@@ -437,29 +460,23 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
     return this.feedback()[id];
   }
 
-  /** A rating can be changed. Thumbs up gets a thank-you; thumbs down adds
-   *  Sage's offer to collect more detail, and switching to thumbs up withdraws
-   *  that offer unless detail was already sent. */
+  /** A rating can be changed. Each thumb gets its own follow-up from Sage,
+   *  both with a Give feedback link to the same modal. Switching thumbs swaps
+   *  the follow-up, unless detail was already sent. */
   rate(id: number, rating: FeedbackRating): void {
     const current = this.feedbackFor(id);
     if (current?.rating === rating) return;
     this.setFeedback(id, { rating, comment: current?.comment ?? '' });
+    if (current?.comment) return;
 
-    const hasPrompt = this.messages().some(m => m.feedbackPromptFor === id);
-    if (rating === 'down' && !hasPrompt) {
-      this.messages.update(list => [
-        ...list,
-        { id: this.nextId++, role: 'bot', kind: 'text', content: FEEDBACK_PROMPT, feedbackPromptFor: id },
-      ]);
-      this.scrollToBottom();
-    } else if (rating === 'up') {
-      if (hasPrompt && !current?.comment) {
-        this.messages.update(list => list.filter(m => m.feedbackPromptFor !== id));
-      }
-      if (!this.messages().some(m => m.feedbackThanksFor === id)) {
-        this.postThanks(id);
-      }
-    }
+    const content = rating === 'up' ? FEEDBACK_UP_PROMPT : FEEDBACK_PROMPT;
+    // Re-post at the bottom rather than edit in place, since the old follow-up
+    // may have scrolled out of view.
+    this.messages.update(list => [
+      ...list.filter(m => m.feedbackPromptFor !== id),
+      { id: this.nextId++, role: 'bot', kind: 'text', content, feedbackPromptFor: id },
+    ]);
+    this.scrollToBottom();
   }
 
   private postThanks(id: number): void {

@@ -27,6 +27,10 @@ export class HelpCentreComponent {
   @Output() returningUserTrigger = new EventEmitter<void>();
 
   readonly userMenuOpen = signal(false);
+  /** The "Help us improve these guides" section is hidden for now, so its
+   *  modal can't be opened; Sage's per-answer rating is the feedback channel
+   *  being tested. Set to true to bring it back. */
+  readonly showGuideFeedback = false;
 
   readonly navSections = [
     { label: 'My Programs', kind: 'item' as const, href: '#' },

@@ -1,5 +1,10 @@
 :host {
   display: block;
+  /* The modal's content area falls back to --goa-space-l side padding because
+     the DS 1.0 tokens don't define this variable, and that stacks on the pane's
+     own padding, indenting the fields past the heading. */
+  --goa-modal-scrollable-padding-desktop: 0;
+  --goa-modal-scrollable-padding-mobile: 0;
 }
 
 .feedback-intro {
