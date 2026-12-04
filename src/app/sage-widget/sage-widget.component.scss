@@ -1,7 +1,7 @@
 :host {
   position: fixed;
   right: 24px;
-  bottom: 24px;
+  bottom: calc(24px + var(--sage-footer-clearance, 0px));
   z-index: 1000;
   font-family: var(--goa-font-family-sans);
   display: flex;
@@ -25,7 +25,7 @@
     0 4px 12px rgba(15, 38, 71, 0.08);
   overflow: hidden;
   width: var(--sage-width, 360px);
-  height: min(640px, calc(100vh - 140px));
+  height: min(640px, calc(100vh - 140px - var(--sage-footer-clearance, 0px)));
   transform-origin: bottom right;
   animation: sage-open 280ms cubic-bezier(0.22, 1, 0.36, 1);
   /* font-size CSS var drives bubble + input scaling for accessibility */
