@@ -460,14 +460,14 @@ export class SageWidgetComponent implements OnInit, OnDestroy {
     return this.feedback()[id];
   }
 
-  /** A rating can be changed. Each thumb gets its own follow-up from Sage,
-   *  both with a Give feedback link to the same modal. Switching thumbs swaps
-   *  the follow-up, unless detail was already sent. */
+  /** A rating can be changed until detail is sent; then the thumbs lock, so
+   *  the rating stays matched to the feedback written for it. Each thumb gets
+   *  its own follow-up from Sage, both with a Give feedback link to the same
+   *  modal, and switching thumbs swaps the follow-up. */
   rate(id: number, rating: FeedbackRating): void {
     const current = this.feedbackFor(id);
-    if (current?.rating === rating) return;
-    this.setFeedback(id, { rating, comment: current?.comment ?? '' });
-    if (current?.comment) return;
+    if (current?.comment || current?.rating === rating) return;
+    this.setFeedback(id, { rating, comment: '' });
 
     const content = rating === 'up' ? FEEDBACK_UP_PROMPT : FEEDBACK_PROMPT;
     // Re-post at the bottom rather than edit in place, since the old follow-up
