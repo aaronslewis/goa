@@ -159,6 +159,7 @@
                         [attr.theme]="feedbackFor(m.id)?.rating === 'up' ? 'filled' : 'outline'"
                         [attr.title]="feedbackFor(m.id)?.rating === 'up' ? 'Helpful (selected)' : 'Helpful'"
                         [attr.arialabel]="feedbackFor(m.id)?.rating === 'up' ? 'Helpful, selected' : 'Helpful'"
+                        [attr.disabled]="feedbackFor(m.id)?.comment ? 'true' : null"
                         (_click)="rate(m.id, 'up')">
                       </goa-icon-button>
                       <goa-icon-button
@@ -167,6 +168,7 @@
                         [attr.theme]="feedbackFor(m.id)?.rating === 'down' ? 'filled' : 'outline'"
                         [attr.title]="feedbackFor(m.id)?.rating === 'down' ? 'Not helpful (selected)' : 'Not helpful'"
                         [attr.arialabel]="feedbackFor(m.id)?.rating === 'down' ? 'Not helpful, selected' : 'Not helpful'"
+                        [attr.disabled]="feedbackFor(m.id)?.comment ? 'true' : null"
                         (_click)="rate(m.id, 'down')">
                       </goa-icon-button>
                     </div>
